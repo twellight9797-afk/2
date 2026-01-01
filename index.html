@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer CRM - အရောင်းအဝယ်မှတ်တမ်း</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #3498db;
+            --success: #27ae60;
+            --danger: #e74c3c;
+            --bg: #f5f6fa;
+        }
+        body { font-family: 'Pyidaungsu', sans-serif; background: var(--bg); padding: 20px; color: #333; }
+        .container { max-width: 900px; margin: auto; background: white; padding: 25px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: var(--primary); margin-bottom: 25px; }
+        
+        /* Form Styling */
+        .form-group { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        input, textarea, select { padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; }
+        textarea { grid-column: span 2; height: 80px; }
+        button { background: var(--accent); color: white; border: none; padding: 12px; border-radius: 8px; cursor: pointer; font-weight: bold; grid-column: span 2; }
+        button:hover { background: #2980b9; }
+
+        /* Search Bar */
+        #searchBar { width: 100%; padding: 12px; margin: 20px 0; border: 2px solid var(--accent); border-radius: 25px; outline: none; }
+
+        /* Customer Cards */
+        .customer-list { margin-top: 30px; }
+        .card { background: #fff; border-left: 5px solid var(--accent); padding: 15px; margin-bottom: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); position: relative; }
+        .card h3 { color: var(--primary); margin-bottom: 10px; }
+        .card p { font-size: 0.9rem; margin: 5px 0; }
+        .card .tag { display: inline-block; padding: 3px 8px; border-radius: 5px; font-size: 0.75rem; margin-right: 5px; color: white; }
+        .like { background: var(--success); }
+        .dislike { background: var(--danger); }
+        .delete-btn { position: absolute; right: 15px; top: 15px; color: var(--danger); cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>👤 ဝယ်သူအချက်အလက် မှတ်တမ်း</h2>
+
+    <div class="form-group">
+        <input type="text" id="name" placeholder="ဝယ်သူအမည်">
+        <select id="type">
+            <option value="သာမန်">သာမန်ဝယ်သူ</option>
+            <option value="VIP">VIP ဝယ်သူ</option>
+            <option value="လက်ကား">လက်ကားဝယ်သူ</option>
+        </select>
+        <input type="text" id="likes" placeholder="ဘာတွေကြိုက်တတ်လဲ (ဥပမာ- အလျှော့အတင်း)">
+        <input type="text" id="dislikes" placeholder="ဘာတွေမကြိုက်ဘူးလဲ">
+        <textarea id="history" placeholder="အရောင်းအဝယ်မှတ်တမ်းများ (ဥပမာ- ၁၀-ရက်နေ့က အထည် ၅၀ ယူထားသည်)"></textarea>
+        <textarea id="solution" placeholder="ပြဿနာဖြစ်ရင် ဘယ်လိုဖြေရှင်းရမလဲ (Note)"></textarea>
+        <button onclick="addCustomer()">ဝယ်သူအသစ် သိမ်းဆည်းမည်</button>
+    </div>
+
+    <hr>
+
+    <input type="text" id="searchBar" onkeyup="searchCustomer()" placeholder="ဝယ်သူအမည်ဖြင့် ရှာဖွေရန်...">
+
+    <div id="customerList" class="customer-list"></div>
+</div>
+
+<script>
+    let customers = JSON.parse(localStorage.getItem('myCustomers')) || [];
+
+    function addCustomer() {
+        const name = document.getElementById('name').value;
+        const type = document.getElementById('type').value;
+        const likes = document.getElementById('likes').value;
+        const dislikes = document.getElementById('dislikes').value;
+        const history = document.getElementById('history').value;
+        const solution = document.getElementById('solution').value;
+
+        if(!name) return alert("အမည်ထည့်ပါ။");
+
+        const customer = { id: Date.now(), name, type, likes, dislikes, history, solution };
+        customers.push(customer);
+        localStorage.setItem('myCustomers', JSON.stringify(customers));
+        
+        clearForm();
+        renderCustomers();
+    }
+
+    function renderCustomers(filtered = customers) {
+        const list = document.getElementById('customerList');
+        list.innerHTML = '';
+
+        filtered.forEach(c => {
+            list.innerHTML += `
+                <div class="card">
+                    <span class="delete-btn" onclick="deleteCustomer(${c.id})">❌ ဖျက်မည်</span>
+                    <h3>${c.name} (${c.type})</h3>
+                    <p><span class="tag like">အကြိုက်</span> ${c.likes}</p>
+                    <p><span class="tag dislike">မကြိုက်တာ</span> ${c.dislikes}</p>
+                    <p><strong>📝 အရောင်းအဝယ်:</strong> ${c.history}</p>
+                    <p><strong>💡 ဖြေရှင်းနည်း:</strong> ${c.solution}</p>
+                </div>
+            `;
+        });
+    }
+
+    function searchCustomer() {
+        const term = document.getElementById('searchBar').value.toLowerCase();
+        const filtered = customers.filter(c => c.name.toLowerCase().includes(term));
+        renderCustomers(filtered);
+    }
+
+    function deleteCustomer(id) {
+        if(confirm("ဖျက်မှာ သေချာပါသလား?")) {
+            customers = customers.filter(c => c.id !== id);
+            localStorage.setItem('myCustomers', JSON.stringify(customers));
+            renderCustomers();
+        }
+    }
+
+    function clearForm() {
+        document.getElementById('name').value = '';
+        document.getElementById('likes').value = '';
+        document.getElementById('dislikes').value = '';
+        document.getElementById('history').value = '';
+        document.getElementById('solution').value = '';
+    }
+
+    renderCustomers();
+</script>
+
+</body>
+</html>
